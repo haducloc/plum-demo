@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration shutdownHook="disable">
+
+	<Properties>
+		<Property name="LOG_DIR">${sys:plum.log.dir:-logs}</Property>
+		<Property name="LOG_NAME">plum-demo</Property>
+		<Property name="LOG_LEVEL">${sys:plum.log.level:-INFO}</Property>
+		<Property name="LOG_PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%t] %notEmpty{[%X{reqId}] }%c - %msg%n%xThrowable</Property>
+
+		<Property name="LOG_MAX_SIZE">100 MB</Property>
+		<Property name="LOG_RETENTION">30d</Property>
+		<Property name="LOG_MAX_ARCHIVE_SIZE">5 GB</Property>
+	</Properties>
+
+	<Appenders>
+
+		<Console name="Console" target="SYSTEM_OUT" direct="true">
+			<PatternLayout pattern="${LOG_PATTERN}" charset="UTF-8" />
+		</Console>
+
+		<RollingFile name="RollingFile"
+			fileName="${LOG_DIR}/${LOG_NAME}.log"
+			filePattern="${LOG_DIR}/archive/${LOG_NAME}-%d{yyyy-MM-dd}-%i.log.gz"
+			append="true" immediateFlush="false">
+
+			<PatternLayout pattern="${LOG_PATTERN}" charset="UTF-8" />
+
+			<Policies>
+				<!-- Rotate daily or when the active file reaches the size threshold -->
+				<TimeBasedTriggeringPolicy interval="1"
+					modulate="true" />
+				<SizeBasedTriggeringPolicy
+					size="${LOG_MAX_SIZE}" />
+			</Policies>
+
+			<DefaultRolloverStrategy fileIndex="nomax">
+				<Delete basePath="${LOG_DIR}/archive" maxDepth="1">
+					<PathSortByModificationTime
+						recentFirst="true" />
+					<IfFileName glob="${LOG_NAME}-*.log.gz">
+						<IfAny>
+							<IfLastModified age="${LOG_RETENTION}" />
+							<IfAccumulatedFileSize
+								exceeds="${LOG_MAX_ARCHIVE_SIZE}" />
+						</IfAny>
+					</IfFileName>
+				</Delete>
+			</DefaultRolloverStrategy>
+
+		</RollingFile>
+
+		<!-- Asynchronous file logging with backpressure when the queue is full -->
+		<Async name="AsyncFile" bufferSize="8192"
+			includeLocation="false" blocking="true">
+			<AppenderRef ref="RollingFile" />
+		</Async>
+
+	</Appenders>
+
+	<Loggers>
+
+		<!-- Common utility loggers -->
+		<Logger name="com.appslandia.common" level="WARN"
+			additivity="false">
+			<AppenderRef ref="Console" level="WARN" />
+			<AppenderRef ref="AsyncFile" level="WARN" />
+		</Logger>
+
+		<!-- Plum framework loggers -->
+		<Logger name="com.appslandia.plum" level="TRACE"
+			additivity="false">
+			<AppenderRef ref="Console" level="TRACE" />
+			<AppenderRef ref="AsyncFile" level="WARN" />
+		</Logger>
+
+		<!-- Application loggers -->
+		<Logger name="plum_demo" level="${LOG_LEVEL}"
+			additivity="false">
+			<AppenderRef ref="Console" level="WARN" />
+			<AppenderRef ref="AsyncFile" />
+		</Logger>
+
+		<Logger name="com.appslandia.plum.base.AccessLog" level="TRACE"
+			additivity="false">
+			<AppenderRef ref="Console" level="TRACE" />
+			<AppenderRef ref="AsyncFile" level="TRACE" />
+		</Logger>
+
+		<!-- Third-party libraries and other loggers -->
+		<Root level="ERROR">
+			<AppenderRef ref="Console" level="ERROR" />
+			<AppenderRef ref="AsyncFile" level="ERROR" />
+		</Root>
+
+	</Loggers>
+
+</Configuration>

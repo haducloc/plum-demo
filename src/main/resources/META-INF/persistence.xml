@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence
+          https://jakarta.ee/xml/ns/persistence/persistence_3_2.xsd"
+	version="3.2">
+
+	<persistence-unit name="AppPU" transaction-type="JTA">
+		<provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+		<jta-data-source>java:app/jdbc/MyH2DS</jta-data-source>
+
+		<!-- Explicit entity registration -->
+		<class>plum_demo.entities.User</class>
+		<class>plum_demo.entities.Account</class>
+
+		<exclude-unlisted-classes>true</exclude-unlisted-classes>
+		<shared-cache-mode>NONE</shared-cache-mode>
+
+		<properties>
+			<!-- Schema generation (H2 in-memory) -->
+			<property
+				name="jakarta.persistence.schema-generation.database.action"
+				value="drop-and-create" />
+			<!-- JDBC batching -->
+			<property name="hibernate.jdbc.batch_size" value="25" />
+			<property name="hibernate.order_inserts" value="true" />
+			<property name="hibernate.order_updates" value="true" />
+			<!-- Fetch optimization -->
+			<property name="hibernate.default_batch_fetch_size"
+				value="15" />
+			<!-- Query and lock timeouts -->
+			<property name="jakarta.persistence.query.timeout"
+				value="30000" />
+			<property name="jakarta.persistence.lock.timeout"
+				value="5000" />
+			<!-- Performance diagnostics -->
+			<property name="hibernate.log_slow_query" value="1000" />
+			<!-- SQL logging -->
+			<property name="hibernate.show_sql" value="false" />
+		</properties>
+
+	</persistence-unit>
+</persistence>
